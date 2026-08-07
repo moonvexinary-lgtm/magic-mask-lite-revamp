@@ -7,9 +7,9 @@ INSTALLATION INSTRUCTIONS:
 
 COPY THIS FILE TO:
 
-  C:/Users/augus/AppData/Roaming/Blackmagic Design/DaVinci Resolve/Support/Fusion/Scripts/Utility/MagicMaskLite.py
+  C:/Users/[YourUsername]/AppData/Roaming/Blackmagic Design/DaVinci Resolve/Support/Fusion/Scripts/Utility/MagicMaskLite.py
 
-DO NOT copy the main MagicMaskLite.py file - only this launcher!
+DO NOT copy the main MagicMaskLite.py - only this launcher!
 
 This launcher will:
 1. Find your MagicMask-Lite project root (where resolve/__init__.py exists)
@@ -21,7 +21,7 @@ CONFIGURATION:
 =============================================================================
 
 Update MAGICMASK_LITE_ROOT below to point to where your project lives.
-Default: C:/Users/augus/MagicMask-Lite
+Default example: C:/Users/augus/MagicMask-Lite
 
 If you move your project, update this path!
 """
@@ -33,11 +33,20 @@ import os
 # CONFIGURATION - UPDATE THIS PATH TO YOUR PROJECT ROOT
 # =============================================================================
 
-MAGICMASK_LITE_ROOT = "C:/Users/augus/MagicMask-Lite"
+# Primary path using dynamic user home directory (works for any username)
+MAGICMASK_LITE_ROOT = os.path.expanduser(r"~\MagicMask-Lite")
+
+# Alternative common locations (will be checked if primary fails)
+FALLBACK_PATHS = [
+    os.path.expanduser(r"~\Documents\MagicMask-Lite"),
+    r"C:\MagicMask-Lite",
+    os.path.join(os.environ.get('USERPROFILE', ''), 'MagicMask-Lite'),
+]
 
 # =============================================================================
 # LAUNCHER CODE
 # =============================================================================
+
 
 def get_script_location():
     """Get the current script's directory (this launcher's location)."""
@@ -48,7 +57,15 @@ def get_script_location():
 
 
 def validate_project_root(root_path):
-    """Verify the project root contains the expected structure."""
+    """
+    Verify the project root contains the expected structure.
+    
+    Args:
+        root_path: Path to validate as the project root.
+    
+    Returns:
+        bool: True if valid project root, False otherwise.
+    """
     if not root_path or not os.path.exists(root_path):
         return False
     
@@ -63,6 +80,12 @@ def find_project_root_fallback(launcher_dir):
     """
     Try to find project root using various strategies.
     Used if the configured path doesn't work.
+    
+    Args:
+        launcher_dir: Directory where the launcher script is located.
+    
+    Returns:
+        str: Project root path if found, None otherwise.
     """
     # Strategy 1: Search parent directories
     search_dir = launcher_dir
@@ -83,12 +106,12 @@ def find_project_root_fallback(launcher_dir):
         search_dir = parent
         depth += 1
     
-    # Strategy 2: Common installation paths
+    # Strategy 2: Common installation paths (using dynamic paths)
     fallback_paths = [
-        r"C:\Users\augus\MagicMask-Lite",
         os.path.expanduser(r"~\MagicMask-Lite"),
         os.path.expanduser(r"~\Documents\MagicMask-Lite"),
         r"C:\MagicMask-Lite",
+        os.path.join(os.environ.get('USERPROFILE', ''), 'MagicMask-Lite'),
     ]
     
     for path in fallback_paths:
@@ -124,8 +147,9 @@ if not project_root:
     print("  The folder containing: resolve/__init__.py")
     print("\nSearched paths:")
     print(f"  1. Configured: {MAGICMASK_LITE_ROOT}")
-    print(f"  2. Parent directories from: {launcher_dir}")
-    print("  3. Common fallback locations")
+    for i, fallback in enumerate(FALLBACK_PATHS, 2):
+        print(f"  {i}. Fallback: {fallback}")
+    print(f"  + Parent directories from: {launcher_dir}")
     print(f"{'='*60}\n")
     sys.exit(1)
 
@@ -157,8 +181,14 @@ print(f"{'='*60}")
 print("Launching MagicMask-Lite...")
 print(f"{'='*60}\n")
 
-# Run the main function from the actual script
-if hasattr(main_module, 'main'):
-    main_module.main()
-else:
-    print("[ERROR] No 'main()' function found in MagicMaskLite.py")
+# Run the main function from the actual script with crash handling
+try:
+    if hasattr(main_module, 'main'):
+        main_module.main()
+    else:
+        print("[ERROR] No 'main()' function found in MagicMaskLite.py")
+except Exception as e:
+    print(f"\n[ERROR] MagicMask-Lite crashed:")
+    print(f"  {type(e).__name__}: {e}")
+    import traceback
+    traceback.print_exc()
