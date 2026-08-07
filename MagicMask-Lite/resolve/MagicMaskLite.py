@@ -1,26 +1,15 @@
 """
 MagicMask-Lite - DaVinci Resolve Utility Script
 
-This script is designed to be placed in:
-DaVinci Resolve → Workspace → Scripts → Utility
-
+This is the MAIN script that runs when launched from the launcher.
 It connects to the DaVinci Resolve API and verifies the connection.
+
+DO NOT place this file directly in the Utility folder.
+Instead, use MagicMaskLite_Launcher.py as the entry point.
 """
 
 import sys
 import os
-
-# Handle missing __file__ safely (can occur in some Resolve environments)
-try:
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    parent_dir = os.path.dirname(script_dir)
-    if parent_dir not in sys.path:
-        sys.path.insert(0, parent_dir)
-except NameError:
-    # __file__ is not defined, assume running from Resolve's script directory
-    pass
-
-from resolve import resolve_api
 
 
 def main():
@@ -29,7 +18,14 @@ def main():
     print("MagicMask-Lite - DaVinci Resolve Connection Test")
     print("=" * 50)
     
-    # Attempt to connect to Resolve
+    # Import resolve_api (should already be available via launcher)
+    try:
+        from resolve import resolve_api
+    except ImportError as e:
+        print(f"\n[ERROR] Cannot import resolve.resolve_api: {e}")
+        return False
+    
+    # Attempt to connect to Resolve using DaVinciResolveScript
     davinci_script = resolve_api.connect_to_resolve()
     
     if davinci_script is None:
@@ -41,7 +37,7 @@ def main():
     
     print("\n[SUCCESS] Connected to DaVinciResolveScript module.")
     
-    # Get the Resolve instance
+    # Get the Resolve instance using scriptapp("Resolve")
     resolve = resolve_api.get_resolve_instance()
     
     if resolve is None:
