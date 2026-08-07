@@ -6,7 +6,8 @@ INSTALLATION INSTRUCTIONS:
 =============================================================================
 
 COPY THIS FILE TO:
-  C:\Users\augus\AppData\Roaming\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\MagicMaskLite.py
+
+  C:/Users/augus/AppData/Roaming/Blackmagic Design/DaVinci Resolve/Support/Fusion/Scripts/Utility/MagicMaskLite.py
 
 DO NOT copy the main MagicMaskLite.py file - only this launcher!
 
@@ -20,7 +21,7 @@ CONFIGURATION:
 =============================================================================
 
 Update MAGICMASK_LITE_ROOT below to point to where your project lives.
-Default: C:\Users\augus\MagicMask-Lite
+Default: C:/Users/augus/MagicMask-Lite
 
 If you move your project, update this path!
 """
@@ -32,7 +33,7 @@ import os
 # CONFIGURATION - UPDATE THIS PATH TO YOUR PROJECT ROOT
 # =============================================================================
 
-MAGICMASK_LITE_ROOT = r"C:\Users\augus\MagicMask-Lite"
+MAGICMASK_LITE_ROOT = "C:/Users/augus/MagicMask-Lite"
 
 # =============================================================================
 # LAUNCHER CODE

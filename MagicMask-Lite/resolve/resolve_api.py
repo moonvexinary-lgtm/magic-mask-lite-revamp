@@ -1,70 +1,67 @@
-"""
-DaVinci Resolve API Connection Module for MagicMask-Lite.
+#!/usr/bin/env python
 
-This module provides a clean interface to connect to DaVinci Resolve
-using the official DaVinciResolveScript module on Windows.
+"""
+This file serves to return a DaVinci Resolve object
 """
 
 import sys
-import os
 
+def load_source(module_name, file_path):
+    if sys.version_info[0] >= 3 and sys.version_info[1] >= 5:
+        import importlib.util
 
-def connect_to_resolve():
-    """
-    Connect to DaVinci Resolve using the official scripting module.
-    
-    Returns:
-        resolve: The DaVinci Resolve module object if successful.
-        None: If connection fails.
-    
-    Raises:
-        ImportError: If the DaVinciResolveScript module cannot be found.
-    """
-    # Define the standard Resolve scripting path for Windows
-    resolve_script_path = r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\Developer\Scripting\Modules"
-    
-    # Check if we're running inside Resolve (module already available)
-    try:
-        import DaVinciResolveScript as davinci_script
-        return davinci_script
-    except ImportError:
-        pass
-    
-    # Check if the path exists and add it to sys.path
-    if os.path.exists(resolve_script_path):
-        if resolve_script_path not in sys.path:
-            sys.path.insert(0, resolve_script_path)
-        
-        try:
-            import DaVinciResolveScript as davinci_script
-            return davinci_script
-        except ImportError as e:
-            print(f"Error importing DaVinciResolveScript: {e}")
-            return None
+        module = None
+        spec = importlib.util.spec_from_file_location(module_name, file_path)
+        if spec:
+            module = importlib.util.module_from_spec(spec)
+        if module:
+            sys.modules[module_name] = module
+            spec.loader.exec_module(module)
+        return module
     else:
-        print(f"Error: DaVinci Resolve scripting module not found at:")
-        print(f"  {resolve_script_path}")
-        print("Please ensure DaVinci Resolve is installed correctly.")
-        return None
+        import imp
+        return imp.load_source(module_name, file_path)
+
+
+def GetResolve():
+    try:
+        # The PYTHONPATH needs to be set correctly for this import statement to work.
+        # An alternative is to import the DaVinciResolveScript by specifying absolute path (see ExceptionHandler logic)
+        import DaVinciResolveScript as bmd
+    except ImportError:
+        if sys.platform.startswith("darwin"):
+            expectedPath = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules/"
+        elif sys.platform.startswith("win") or sys.platform.startswith("cygwin"):
+            import os
+            expectedPath = os.getenv('PROGRAMDATA') + "\\Blackmagic Design\\DaVinci Resolve\\Support\\Developer\\Scripting\\Modules\\"
+        elif sys.platform.startswith("linux"):
+            expectedPath = "/opt/resolve/Developer/Scripting/Modules/"
+
+        # check if the default path has it...
+        print("Unable to find module DaVinciResolveScript from $PYTHONPATH - trying default locations")
+        try:
+            load_source('DaVinciResolveScript', expectedPath + "DaVinciResolveScript.py")
+            import DaVinciResolveScript as bmd
+        except Exception as ex:
+            # No fallbacks ... report error:
+            print("Unable to find module DaVinciResolveScript - please ensure that the module DaVinciResolveScript is discoverable by python")
+            print("For a default DaVinci Resolve installation, the module is expected to be located in: " + expectedPath)
+            print(ex)
+            sys.exit()
+            
+
+    return bmd.scriptapp("Resolve")
+    def connect_to_resolve():
+    """
+    Compatibility wrapper for MagicMask-Lite.
+    Returns the Resolve application instance.
+    """
+    return GetResolve()
 
 
 def get_resolve_instance():
     """
-    Get a Resolve instance using the official scriptapp method.
-    
-    Returns:
-        resolve_instance: The Resolve application object if successful.
-        None: If instantiation fails.
+    Compatibility wrapper for MagicMask-Lite.
+    Returns the Resolve application instance.
     """
-    davinci_script = connect_to_resolve()
-    
-    if davinci_script is None:
-        return None
-    
-    try:
-        # Use the official DaVinci Resolve scripting API method
-        resolve = davinci_script.scriptapp("Resolve")
-        return resolve
-    except Exception as e:
-        print(f"Error creating Resolve instance: {e}")
-        return None
+    return GetResolve()
